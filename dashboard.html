@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Penjual - MIKA KONSULVINDO</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* --- RESET & VARIABEL GLOBAL --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-color: #0d0c12;
+            --surface-color: #161420;
+            --surface-accent: #211e31;
+            --primary-color: #7c4dff;
+            --primary-hover: #9e75ff;
+            --text-main: #f3f1f6;
+            --text-muted: #a4a1b0;
+            --border-color: #2d2943;
+            --success-color: #00e676;
+            --pending-color: #ffb300;
+            --shadow-smooth: rgba(0, 0, 0, 0.4) 0px 8px 24px;
+            --radius-card: 16px;
+            --radius-badge: 30px;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            --transition-speed: 0.3s;
+            --sidebar-width: 260px;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-family);
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        /* --- SIDEBAR STYLE --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--surface-color);
+            border-right: 1px solid var(--border-color);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            transition: transform var(--transition-speed) ease;
+        }
+
+        .sidebar-brand {
+            padding: 24px;
+            font-size: 1.3rem;
+            font-weight: 800;
+            border-bottom: 1px solid var(--border-color);
+            letter-spacing: 0.5px;
+        }
+
+        .sidebar-brand span {
+            color: var(--primary-color);
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-grow: 1;
+        }
+
+        .menu-item a {
+            display: flex;
+            align-items: center;
+            padding: 14px 16px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            border-radius: 12px;
+            transition: all var(--transition-speed);
+            gap: 12px;
+        }
+
+        .menu-item a:hover, .menu-item.active a {
+            color: var(--text-main);
+            background-color: var(--surface-accent);
+        }
+
+        .menu-item.active a {
+            background-color: var(--primary-color);
+            box-shadow: 0 4px 12px rgba(124, 77, 255, 0.3);
+        }
+
+        /* --- MAIN LAYOUT BLOCK --- */
+        .app-container {
+            margin-left: var(--sidebar-width);
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0; /* Mencegah flexbox item meluap */
+        }
+
+        /* --- TOP BAR STYLE --- */
+        .topbar {
+            height: 70px;
+            background-color: var(--surface-color);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            position: sticky;
+            top: 0;
+            z-index: 900;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .sidebar-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-main);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .page-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar-dummy {
+            width: 36px;
+            height: 36px;
+            background-color: var(--surface-accent);
+            border: 1px solid var(--primary-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--primary-color);
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .btn-logout {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition-speed);
+        }
+
+        .btn-logout:hover {
+            border-color: #ff5252;
+            color: #ff5252;
+            background-color: rgba(255, 82, 82, 0.05);
+        }
+
+        /* --- MAIN CONTENT OVERVIEW --- */
+        .main-content {
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+
+        /* Summary Cards Grid */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 24px;
+        }
+
+        .card-summary {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-card);
+            padding: 24px;
+            box-shadow: var(--shadow-smooth);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .card-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .card-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .card-value.accent {
+            color: var(--primary-color);
+        }
+
+        /* Charts Section Layout */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 24px;
+        }
+
+        .card-chart {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-card);
+            padding: 24px;
+            box-shadow: var(--shadow-smooth);
+        }
+
+        .chart-header {
+            margin-bottom: 20px;
+        }
+
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .chart-caption {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 280px;
+            width: 100%;
+        }
+
+        /* Tables Block Layout */
+        .card-table {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-card);
+            padding: 24px;
+            box-shadow: var(--shadow-smooth);
+        }
+
+        .table-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.95rem;
+        }
+
+        th {
+            background-color: var(--surface-accent);
+            color: var(--text-main);
+            padding: 14px 16px;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            color: var(--text-main);
+            background-color: rgba(255, 255, 255, 0.01);
+        }
+
+        .order-id-txt {
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        /* Badges for Status column */
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: var(--radius-badge);
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .badge-success {
+            background-color: rgba(0, 230, 118, 0.1);
+            color: var(--success-color);
+        }
+
+        .badge-pending {
+            background-color: rgba(255, 179, 0, 0.1);
+            color: var(--pending-color);
+        }
+
+        /* Mobile Sidebar Overlay */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 950;
+        }
+
+        /* --- RESPONSIVE MEDIA BREAKPOINTS --- */
+        @media (max-width: 992px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .sidebar-overlay.active {
+                display: block;
+            }
+
+            .app-container {
+                margin-left: 0;
+            }
+
+            .sidebar-toggle {
+                display: block;
+            }
+
+            .topbar {
+                padding: 0 20px;
+            }
+
+            .main-content {
+                padding: 20px;
+                gap: 20px;
+            }
+
+            .user-name {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            MIKA <span>KONSULVINDO</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li class="menu-item active">
+                <a href="#dashboard">
+                    <span>📊</span> Dashboard
+                </a>
+            </li>
+            <li class="menu-item">
+                <a href="#produk">
+                    <span>📦</span> Produk
+                </a>
+            </li>
+            <li class="menu-item">
+                <a href="#transaksi">
+                    <span>💳</span> Transaksi
+                </a>
+            </li>
+            <li class="menu-item">
+                <a href="#laporan">
+                    <span>📈</span> Laporan
+                </a>
+            </li>
+            <li class="menu-item">
+                <a href="#pengaturan">
+                    <span>⚙️</span> Pengaturan
+                </a>
+            </li>
+        </ul>
+    </aside>
+
+    <div class="app-container">
+        
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="sidebar-toggle" id="sidebarToggle" aria-label="Buka Menu">☰</button>
+                <h1 class="page-title">Overview Penjualan</h1>
+            </div>
+            <div class="topbar-right">
+                <div class="user-profile">
+                    <div class="avatar-dummy">M</div>
+                    <span class="user-name">Mika Admin</span>
+                </div>
+                <button class="btn-logout" onclick="alert('Sesi logout dummy berhasil dipicu.')">Logout</button>
+            </div>
+        </header>
+
+        <main class="main-content">
+            
+            <section class="summary-grid">
+                <div class="card-summary">
+                    <span class="card-label">Total Penjualan</span>
+                    <span class="card-value accent">Rp 3.843.000</span>
+                </div>
+                <div class="card-summary">
+                    <span class="card-label">Total Transaksi</span>
+                    <span class="card-value">14 Transaksi</span>
+                </div>
+                <div class="card-summary">
+                    <span class="card-label">Produk Terjual</span>
+                    <span class="card-value">19 Item</span>
+                </div>
+            </section>
+
+            <section class="charts-grid">
+                <div class="card-chart">
+                    <div class="chart-header">
+                        <h2 class="chart-title">Penjualan 1 Bulan Terakhir</h2>
+                        <p class="chart-caption">Menampilkan akumulasi total omset mingguan sepanjang siklus bulan berjalan.</p>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="monthlyChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card-chart">
+                    <div class="chart-header">
+                        <h2 class="chart-title">Penjualan 1 Minggu Terakhir</h2>
+                        <p class="chart-caption">Memantau fluktuasi harian volume penjualan produk digital secara real-time.</p>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="weeklyChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card-table">
+                <h2 class="table-title">Riwayat Transaksi Terbaru</h2>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Produk</th>
+                                <th>Email</th>
+                                <th>Nomor HP</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="order-id-txt">DE-17182100412</td>
+                                <td>E-Book SOP Operasional Kafetaria Kopi</td>
+                                <td>itmasker2020@gmail.com</td>
+                                <td>088212085663</td>
+                                <td><span class="badge badge-success">Selesai</span></td>
+                            </tr>
+                            <tr>
+                                <td class="order-id-txt">DE-17182100984</td>
+                                <td>Video Masterclass Branding Produk Keripik</td>
+                                <td>itmasker2020@gmail.com</td>
+                                <td>088212085663</td>
+                                <td><span class="badge badge-success">Selesai</span></td>
+                            </tr>
+                            <tr>
+                                <td class="order-id-txt">DE-17182101150</td>
+                                <td>Bundling Kit Formula Bisnis F&B Akseleratif</td>
+                                <td>user.demo@example.com</td>
+                                <td>081234567890</td>
+                                <td><span class="badge badge-pending">Pending</span></td>
+                            </tr>
+                            <tr>
+                                <td class="order-id-txt">DE-17182102871</td>
+                                <td>E-Book SOP Operasional Kafetaria Kopi</td>
+                                <td>itmasker2020@gmail.com</td>
+                                <td>088212085663</td>
+                                <td><span class="badge badge-success">Selesai</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        // --- 1. TOGGLE NAVIGATION SIDEBAR (MOBILE RESPONSIVE) ---
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+
+        function toggleSidebar() {
+            sidebar.classList.toggle('active');
+            sidebarOverlay.classList.toggle('active');
+        }
+
+        sidebarToggle.addEventListener('click', toggleSidebar);
+        sidebarOverlay.addEventListener('click', toggleSidebar);
+
+        // --- 2. CONFIGURASI REALISTIK CHART.JS DUMMY DATA ---
+        
+        // Aturan Global Font untuk Grafik Menyesuaikan Tema Gelap
+        Chart.defaults.color = '#a4a1b0';
+        Chart.defaults.font.family = "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+
+        // Render Grafik 1 Bulan Terakhir (Line Chart)
+        const ctxMonthly = document.getElementById('monthlyChart').getContext('2d');
+        new Chart(ctxMonthly, {
+            type: 'line',
+            data: {
+                labels: ['Minggu 1', 'Minggu 2', 'Minggu 3', 'Minggu 4'],
+                datasets: [{
+                    label: 'Omset (Rp)',
+                    data: [850000, 1200000, 644000, 1149000],
+                    borderColor: '#7c4dff',
+                    backgroundColor: 'rgba(124, 77, 255, 0.1)',
+                    borderWidth: 3,
+                    tension: 0.3,
+                    fill: true,
+                    pointBackgroundColor: '#7c4dff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    x: { grid: { color: '#2d2943' } },
+                    y: { 
+                        grid: { color: '#2d2943' },
+                        ticks: {
+                            callback: function(value) {
+                                return 'Rp ' + value.toLocaleString('id-ID');
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Render Grafik 1 Minggu Terakhir (Bar Chart)
+        const ctxWeekly = document.getElementById('weeklyChart').getContext('2d');
+        new Chart(ctxWeekly, {
+            type: 'bar',
+            data: {
+                labels: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
+                datasets: [{
+                    label: 'Pendapatan Harian',
+                    data: [150000, 399000, 0, 249000, 150000, 350000, 498000],
+                    backgroundColor: '#7c4dff',
+                    hoverBackgroundColor: '#9e75ff',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { 
+                        grid: { color: '#2d2943' },
+                        ticks: {
+                            callback: function(value) {
+                                return 'Rp ' + value.toLocaleString('id-ID');
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
